@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Расписание</title>
+    <meta name="theme-color" content="#09090b">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icon.png">
+    <link rel="apple-touch-icon" href="icon.png">
+    <link rel="stylesheet" href="tailwind.css">
+    <style>
+        @font-face { font-family: 'JetBrains Mono'; font-weight: 400 600; font-style: normal; src: url('JetBrainsMono-Regular.ttf') format('truetype'); }
+        @font-face { font-family: 'JetBrains Mono'; font-weight: 700; font-style: normal; src: url('JetBrainsMono-Bold.ttf') format('truetype'); }
+        body {
+            background-color: #09090b;
+            color: #fafafa;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
+        }
+        .animate-pulse-dot {
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+        .g-screen{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:#09090b;display:flex;flex-direction:column;padding:max(env(safe-area-inset-top),12px) 14px max(env(safe-area-inset-bottom),14px);-webkit-user-select:none;user-select:none;touch-action:none;color:#fafafa}
+        .g-screen[hidden],.g-menu[hidden],.g-play[hidden],.g-win[hidden],.g-cards[hidden]{display:none}
+        .g-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+        .g-btn{width:42px;height:42px;border-radius:12px;background:#1a1a1f;border:1px solid #24242b;color:#d4d4d8;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+        .g-btn:active{transform:scale(.94)}
+        .g-btn[hidden]{visibility:hidden;display:flex}
+        .g-title{text-align:center;flex:1}
+        .g-sub{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#60a5fa}
+        .g-name{font-size:20px;font-weight:700;margin-top:2px}
+        .g-menu{flex:1;overflow-y:auto;touch-action:pan-y;padding-top:6px}
+        .g-hint{font-size:13px;color:#a1a1aa;line-height:1.45;margin:0 2px 14px}
+        .g-hub-cards{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:18px}
+        .g-hub-card{text-align:left;background:#121215;border:1px solid #24242b;border-radius:16px;padding:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:transform .14s,border-color .14s,background-color .14s}
+        .g-hub-card:active{transform:scale(.98)}
+        .g-hub-card:hover{border-color:#3b82f6;background:#16161c}
+        .g-hub-title{font-size:16px;font-weight:700;color:#fff}
+        .g-hub-desc{font-size:12px;color:#a1a1aa;margin-top:3px;line-height:1.35}
+        .g-hub-badge{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;padding:5px 9px;border-radius:999px;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.4);color:#93c5fd;white-space:nowrap}
+        .g-section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#71717a;margin:0 2px 10px}
+        .g-levels{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+        .g-lv{aspect-ratio:1;border-radius:14px;background:#121215;border:1px solid #24242b;color:#fafafa;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:18px}
+        .g-lv.done{background:rgba(59,130,246,.15);border-color:rgba(59,130,246,.5);color:#93c5fd}
+        .g-lv.lock{color:#52525b;background:#0e0e11}
+        .g-lv:active:not(:disabled){transform:scale(.95)}
+        .g-play{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+        .g-board{position:relative}
+        .g-c{position:absolute;border-radius:10px;background:#3f3f46;transition:background-color .18s}
+        .g-c.w{background:#141418;border:1px solid #1f1f26;box-sizing:border-box}
+        .g-c.p{background:#3b82f6}
+        .g-ball{position:absolute;left:0;top:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d4d4d8);box-shadow:0 3px 8px rgba(0,0,0,.6);will-change:transform}
+        .g-prog{margin-top:18px;font-family:'JetBrains Mono',monospace;font-size:13px;color:#a1a1aa}
+        .g-tip{margin-top:6px;font-size:12px;color:#52525b}
+        .g-win{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(9,9,11,.82);display:flex;align-items:center;justify-content:center;z-index:3;padding:24px}
+        .g-win-card{width:100%;max-width:320px;background:#121215;border:1px solid #24242b;border-radius:20px;padding:22px;text-align:center}
+        .g-win-card h2{font-size:22px;font-weight:700;margin:0 0 6px}
+        .g-win-card p{font-size:14px;color:#a1a1aa;margin:0 0 18px}
+        .g-win-btn{display:block;width:100%;padding:12px;border-radius:12px;font-weight:700;font-size:15px;background:#3b82f6;color:#fff;margin-bottom:8px}
+        .g-win-btn.alt{background:#1a1a1f;color:#d4d4d8;border:1px solid #24242b;margin-bottom:0}
+        .g-cards{flex:1;width:100%;height:100%;border:0;border-radius:16px;background:#042f2e;touch-action:auto}
+        .subj-date-pill{font-size:10px;font-family:'JetBrains Mono',monospace;font-weight:600;color:#93c5fd;background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.28);padding:1px 6px;border-radius:6px;white-space:nowrap;flex-shrink:0}
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start selection:bg-blue-500/30">
+
+    <!-- Компактный мобильный контейнер -->
+    <div class="w-full max-w-sm min-h-screen flex flex-col px-3.5 pt-3 pb-6 relative">
+
+        <!-- Компактная шапка -->
+        <header class="flex items-center justify-between mb-3 bg-surface border border-borderSubtle rounded-xl px-3.5 py-2.5">
+            <div class="flex items-baseline gap-2.5">
+                <div id="header-clock" class="font-mono text-lg font-bold tracking-tight text-white">
+                    12:00:00
+                </div>
+                <span class="text-zinc-600 text-xs">•</span>
+                <div class="flex items-center gap-1.5 text-xs">
+                    <span id="header-day" class="font-semibold text-blue-400">Понедельник</span>
+                    <span id="header-date" class="text-zinc-500">15 дек</span>
+                </div>
+            </div>
+
+            <div style="display:flex;gap:8px">
+                <button id="open-game-btn" aria-label="Меню игр" class="p-2 rounded-lg bg-surfaceAlt hover:bg-zinc-800 active:scale-95 transition border border-borderSubtle text-zinc-400 hover:text-zinc-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="13" r="1"/><circle cx="18" cy="11" r="1"/><path d="M17.3 5H6.7a4 4 0 0 0-3.9 3.1l-1.5 7A3 3 0 0 0 4.2 19c.9 0 1.7-.5 2.1-1.2L7.5 16h9l1.2 1.8c.4.7 1.2 1.2 2.1 1.2a3 3 0 0 0 2.9-3.9l-1.5-7A4 4 0 0 0 17.3 5z"/>
+                    </svg>
+                </button>
+                <button id="open-test-btn" aria-label="Тест времени" class="p-2 rounded-lg bg-surfaceAlt hover:bg-zinc-800 active:scale-95 transition border border-borderSubtle text-zinc-400 hover:text-zinc-200">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                </svg>
+            </button>
+            </div>
+        </header>
+
+        <!-- Плашка активного тестового режима -->
+        <div id="test-mode-banner" class="hidden mb-3 bg-blue-500/10 border border-blue-500/30 rounded-xl px-3 py-2 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-blue-400 animate-ping"></span>
+                <span class="text-[11px] font-medium text-blue-300">Симуляция времени</span>
+            </div>
+            <button id="reset-time-btn" class="text-[11px] font-semibold bg-blue-500 text-white px-2.5 py-1 rounded-md active:scale-95 transition">
+                Сброс
+            </button>
+        </div>
+
+        <!-- Главная карточка статуса и таймера -->
+        <main id="status-card" class="bg-surface border border-borderSubtle rounded-2xl p-4 mb-4 transition-colors duration-200">
+            <!-- Верхняя строка статуса -->
+            <div class="flex items-center justify-between mb-2.5">
+                <div id="status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold uppercase tracking-wide bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    <span id="status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse-dot"></span>
+                    <span id="status-text">ИДЁТ УРОК</span>
+                </div>
+                <span id="lesson-number-badge" class="text-[11px] font-mono font-medium px-2 py-0.5 rounded-md bg-surfaceAlt text-zinc-400 border border-borderSubtle">
+                    1-й урок
+                </span>
+            </div>
+
+            <!-- Текущий предмет + дата (число и месяц) -->
+            <div class="mb-3">
+                <div class="flex items-baseline justify-between gap-2">
+                    <h1 id="main-title" class="text-xl font-bold text-white leading-snug tracking-tight min-w-0 truncate">
+                        Разговоры о важном
+                    </h1>
+                    <span id="main-subject-date" class="subj-date-pill">15 дек</span>
+                </div>
+                <p id="sub-time-info" class="text-xs text-zinc-400 mt-0.5 flex items-center gap-1.5">
+                    <span>13:00 — 13:40</span>
+                    <span class="text-zinc-600">•</span>
+                    <span class="text-zinc-300 font-medium">Конец в 13:40</span>
+                </p>
+            </div>
+
+            <!-- Компактный блок обратного отсчёта -->
+            <div id="timer-container" class="bg-bgMain border border-borderSubtle rounded-xl p-3 mb-3">
+                <div class="flex items-baseline justify-between mb-1">
+                    <span id="timer-label" class="text-[11px] font-medium text-zinc-400">
+                        До конца урока
+                    </span>
+                    <span id="progress-percent" class="text-[11px] font-mono font-semibold text-blue-400">0%</span>
+                </div>
+
+                <div id="countdown-display" class="font-mono text-4xl font-bold tracking-tight text-white tabular-nums my-0.5">
+                    39:59
+                </div>
+
+                <!-- Тонкий прогресс-бар -->
+                <div id="progress-wrapper" class="mt-2.5">
+                    <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full rounded-full bg-blue-500 transition-all duration-500 ease-out" style="width: 0%"></div>
+                    </div>
+                    <div class="flex justify-between text-[10px] font-mono text-zinc-500 mt-1">
+                        <span id="progress-start-time">13:00</span>
+                        <span id="progress-end-time">13:40</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Компактный блок СЛЕДУЮЩИЙ УРОК -->
+            <div id="next-lesson-box" class="bg-surfaceAlt border border-borderSubtle rounded-xl px-3 py-2.5 flex items-center justify-between">
+                <div class="min-w-0 pr-2">
+                    <div id="next-lesson-header" class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                        Далее • 2-й урок
+                    </div>
+                    <div class="flex items-center gap-2 mt-0.5 min-w-0">
+                        <span id="next-lesson-name" class="text-sm font-semibold text-zinc-100 truncate">
+                            История
+                        </span>
+                        <span id="next-lesson-date" class="subj-date-pill">15 дек</span>
+                    </div>
+                </div>
+                <div id="next-lesson-time" class="shrink-0">
+                    <span class="text-xs font-mono font-semibold px-2 py-1 rounded-md bg-bgMain text-blue-400 border border-borderSubtle">
+                        13:55
+                    </span>
+                </div>
+            </div>
+        </main>
+
+        <!-- Секция расписания на неделю -->
+        <section class="flex-1 flex flex-col">
+            <div class="flex items-center justify-between mb-2 px-0.5">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Расписание</h2>
+                <button id="jump-today-btn" class="hidden text-[11px] font-medium text-blue-400 hover:text-blue-300">
+                    К сегодня
+                </button>
+            </div>
+
+            <!-- Переключатель недель и вкладки дней недели (Пн–Пт) -->
+            <div class="flex items-center justify-between gap-2 mb-2 px-0.5">
+                <button type="button" id="prev-week-btn" class="px-2.5 py-1 rounded-lg bg-surface hover:bg-surfaceAlt border border-borderSubtle text-[11px] font-semibold text-zinc-300 active:scale-95 transition">
+                    ← Пред. нед.
+                </button>
+                <span id="week-range-label" class="text-[11px] font-mono font-semibold text-blue-300">
+                    Текущая неделя
+                </span>
+                <button type="button" id="next-week-btn" class="px-2.5 py-1 rounded-lg bg-surface hover:bg-surfaceAlt border border-borderSubtle text-[11px] font-semibold text-zinc-300 active:scale-95 transition">
+                    След. нед. →
+                </button>
+            </div>
+            <div id="day-tabs" class="grid grid-cols-5 gap-1 bg-surface p-1 rounded-xl border border-borderSubtle mb-3">
+            </div>
+
+            <!-- Список уроков -->
+            <div id="lessons-list" class="space-y-1.5 pb-4">
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Модальное окно домашнего задания -->
+    <div id="hw-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-3.5">
+        <div class="bg-surface border border-borderSubtle w-full max-w-sm rounded-2xl p-4 shadow-2xl">
+            <div class="flex items-center justify-between mb-2">
+                <div>
+                    <h3 id="hw-modal-title" class="text-sm font-bold text-white">Домашнее задание</h3>
+                    <p id="hw-modal-sub" class="text-[11px] text-zinc-400"></p>
+                </div>
+                <button type="button" id="close-hw-btn" class="p-1.5 rounded-lg bg-surfaceAlt text-zinc-400 hover:text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+            <textarea id="hw-textarea" rows="4" placeholder="Напишите домашнее задание..." class="w-full bg-bgMain border border-borderSubtle rounded-xl p-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-blue-500 mb-3"></textarea>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="clear-hw-btn" class="py-2 rounded-lg bg-surfaceAlt hover:bg-zinc-800 text-xs font-semibold text-zinc-300 transition">
+                    Очистить
+                </button>
+                <button type="button" id="save-hw-btn" class="py-2 rounded-lg bg-blue-500 hover:bg-blue-400 text-xs font-bold text-white transition">
+                    Сохранить ДЗ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно симуляции времени -->
+    <div id="test-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-3.5">
+        <div class="bg-surface border border-borderSubtle w-full max-w-sm rounded-2xl p-4 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-white">Проверка времени</h3>
+                <button id="close-test-btn" class="p-1.5 rounded-lg bg-surfaceAlt text-zinc-400 hover:text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-400 mb-1">День недели</label>
+                    <select id="sim-day-select" class="w-full bg-bgMain border border-borderSubtle rounded-lg px-3 py-2 text-xs font-medium text-white focus:outline-none focus:border-blue-500">
+                        <option value="1">Понедельник (с 1-го урока)</option>
+                        <option value="2">Вторник (с 0-го урока)</option>
+                        <option value="3">Среда (с 0-го урока)</option>
+                        <option value="4">Четверг (с 0-го урока)</option>
+                        <option value="5">Пятница (с 0-го урока)</option>
+                        <option value="6">Суббота (Выходной)</option>
+                        <option value="0">Воскресенье (Выходной)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-400 mb-1">Время</label>
+                    <input type="time" id="sim-time-input" value="13:15" class="w-full bg-bgMain border border-borderSubtle rounded-lg px-3 py-2 text-sm font-mono font-semibold text-white focus:outline-none focus:border-blue-500">
+                </div>
+
+                <div>
+                    <span class="block text-[10px] font-medium text-zinc-500 mb-1.5">Быстрый тест:</span>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button type="button" data-preset-day="2" data-preset-time="12:25" class="preset-btn text-left px-2.5 py-1.5 rounded-lg bg-bgMain hover:bg-surfaceAlt border border-borderSubtle text-[11px] text-zinc-300">
+                            Вт • 12:25 (0-й урок)
+                        </button>
+                        <button type="button" data-preset-day="1" data-preset-time="13:45" class="preset-btn text-left px-2.5 py-1.5 rounded-lg bg-bgMain hover:bg-surfaceAlt border border-borderSubtle text-[11px] text-zinc-300">
+                            Пн • 13:45 (Перемена)
+                        </button>
+                        <button type="button" data-preset-day="4" data-preset-time="17:30" class="preset-btn text-left px-2.5 py-1.5 rounded-lg bg-bgMain hover:bg-surfaceAlt border border-borderSubtle text-[11px] text-zinc-300">
+                            Чт • 17:30 (Последний)
+                        </button>
+                        <button type="button" data-preset-day="3" data-preset-time="11:50" class="preset-btn text-left px-2.5 py-1.5 rounded-lg bg-bgMain hover:bg-surfaceAlt border border-borderSubtle text-[11px] text-zinc-300">
+                            Ср • 11:50 (До уроков)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button id="reset-modal-btn" class="py-2 rounded-lg bg-surfaceAlt hover:bg-zinc-800 text-xs font-semibold text-zinc-300 transition">
+                        Сбросить
+                    </button>
+                    <button id="apply-sim-btn" class="py-2 rounded-lg bg-blue-500 hover:bg-blue-400 text-xs font-bold text-white transition">
+                        Применить
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BELL_SCHEDULE = {
+            0: { start: '12:10', end: '12:50' },
+            1: { start: '13:00', end: '13:40' },
+            2: { start: '13:55', end: '14:35' },
+            3: { start: '14:50', end: '15:30' },
+            4: { start: '15:40', end: '16:20' },
+            5: { start: '16:25', end: '17:05' },
+            6: { start: '17:10', end: '17:50' }
+        };
+
+        const WEEKLY_SCHEDULE = {
+            1: {
+                name: 'Понедельник',
+                shortName: 'Пн',
+                lessons: [
+                    { num: 1, subject: 'Разговоры о важном' },
+                    { num: 2, subject: 'История' },
+                    { num: 3, subject: 'Русский язык' },
+                    { num: 4, subject: 'ОБЗР' },
+                    { num: 5, subject: 'Алгебра' },
+                    { num: 6, subject: 'Геометрия' }
+                ]
+            },
+            2: {
+                name: 'Вторник',
+                shortName: 'Вт',
+                lessons: [
+                    { num: 0, subject: 'Адыгейский язык' },
+                    { num: 1, subject: 'Родной язык' },
+                    { num: 2, subject: 'История' },
+                    { num: 3, subject: 'Информатика' },
+                    { num: 4, subject: 'Биология' },
+                    { num: 5, subject: 'ВиС' },
+                    { num: 6, subject: 'Алгебра' }
+                ]
+            },
+            3: {
+                name: 'Среда',
+                shortName: 'Ср',
+                lessons: [
+                    { num: 0, subject: 'Физ-ра' },
+                    { num: 1, subject: 'Музыка' },
+                    { num: 2, subject: 'История' },
+                    { num: 3, subject: 'Физика' },
+                    { num: 4, subject: 'Английский язык' },
+                    { num: 5, subject: 'География' },
+                    { num: 6, subject: 'Физика' }
+                ]
+            },
+            4: {
+                name: 'Четверг',
+                shortName: 'Чт',
+                lessons: [
+                    { num: 0, subject: 'Алгебра' },
+                    { num: 1, subject: 'Геометрия' },
+                    { num: 2, subject: 'Химия' },
+                    { num: 3, subject: 'Английский' },
+                    { num: 4, subject: 'Технология' },
+                    { num: 5, subject: 'Русский язык' },
+                    { num: 6, subject: 'Литература' }
+                ]
+            },
+            5: {
+                name: 'Пятница',
+                shortName: 'Пт',
+                lessons: [
+                    { num: 0, subject: 'Физ-ра' },
+                    { num: 1, subject: 'Биология' },
+                    { num: 2, subject: 'Химия' },
+                    { num: 3, subject: 'География' },
+                    { num: 4, subject: 'Английский' },
+                    { num: 5, subject: 'Русский язык' },
+                    { num: 6, subject: 'Литература' }
+                ]
+            },
+            6: {
+                name: 'Суббота',
+                shortName: 'Сб',
+                lessons: []
+            },
+            0: {
+                name: 'Воскресенье',
+                shortName: 'Вс',
+                lessons: []
+            }
+        };
+
+        const MONTHS_RU = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+
+        const HW_KEY = 'sched_homework_v1';
+        let selectedTabDay = null;
+        let selectedWeekOffset = 0;
+        let isSimulated = false;
+        let simDayOfWeek = 1;
+        let simStartTimestamp = 0;
+        let simBaseSeconds = 0;
+        let activeHwSlotKey = null;
+
+        const el = {
+            headerDay: document.getElementById('header-day'),
+            headerDate: document.getElementById('header-date'),
+            headerClock: document.getElementById('header-clock'),
+            testBanner: document.getElementById('test-mode-banner'),
+            statusBadge: document.getElementById('status-badge'),
+            statusDot: document.getElementById('status-dot'),
+            statusText: document.getElementById('status-text'),
+            lessonNumBadge: document.getElementById('lesson-number-badge'),
+            mainTitle: document.getElementById('main-title'),
+            mainSubjectDate: document.getElementById('main-subject-date'),
+            subTimeInfo: document.getElementById('sub-time-info'),
+            timerContainer: document.getElementById('timer-container'),
+            timerLabel: document.getElementById('timer-label'),
+            countdownDisplay: document.getElementById('countdown-display'),
+            progressWrapper: document.getElementById('progress-wrapper'),
+            progressStartTime: document.getElementById('progress-start-time'),
+            progressEndTime: document.getElementById('progress-end-time'),
+            progressPercent: document.getElementById('progress-percent'),
+            progressBar: document.getElementById('progress-bar'),
+            nextLessonBox: document.getElementById('next-lesson-box'),
+            nextLessonHeader: document.getElementById('next-lesson-header'),
+            nextLessonName: document.getElementById('next-lesson-name'),
+            nextLessonDate: document.getElementById('next-lesson-date'),
+            nextLessonTime: document.getElementById('next-lesson-time'),
+            weekRangeLabel: document.getElementById('week-range-label'),
+            prevWeekBtn: document.getElementById('prev-week-btn'),
+            nextWeekBtn: document.getElementById('next-week-btn'),
+            dayTabs: document.getElementById('day-tabs'),
+            lessonsList: document.getElementById('lessons-list'),
+            jumpTodayBtn: document.getElementById('jump-today-btn'),
+            hwModal: document.getElementById('hw-modal'),
+            hwModalTitle: document.getElementById('hw-modal-title'),
+            hwModalSub: document.getElementById('hw-modal-sub'),
+            hwTextarea: document.getElementById('hw-textarea'),
+            closeHwBtn: document.getElementById('close-hw-btn'),
+            saveHwBtn: document.getElementById('save-hw-btn'),
+            clearHwBtn: document.getElementById('clear-hw-btn'),
+            testModal: document.getElementById('test-modal'),
+            simDaySelect: document.getElementById('sim-day-select'),
+            simTimeInput: document.getElementById('sim-time-input')
+        };
+
+        function loadHomeworkStore() {
+            try { return JSON.parse(localStorage.getItem(HW_KEY) || '{}') || {}; }
+            catch (e) { return {}; }
+        }
+        function saveHomeworkStore(store) {
+            try { localStorage.setItem(HW_KEY, JSON.stringify(store)); }
+            catch (e) {}
+        }
+        function getDateObjWithOffset(refDate, dayOffset = 0) {
+            return new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate() + dayOffset);
+        }
+        function formatShortRuDate(d) {
+            return `${d.getDate()} ${MONTHS_RU[d.getMonth()]}`;
+        }
+        function formatIsoDateKey(d) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function timeToSeconds(timeStr) {
+            const [hours, minutes] = timeStr.split(':').map(Number);
+            return hours * 3600 + minutes * 60;
+        }
+
+        function formatCountdown(totalSeconds) {
+            if (totalSeconds < 0) totalSeconds = 0;
+            const hrs = Math.floor(totalSeconds / 3600);
+            const mins = Math.floor((totalSeconds % 3600) / 60);
+            const secs = Math.floor(totalSeconds % 60);
+
+            const mm = String(mins).padStart(2, '0');
+            const ss = String(secs).padStart(2, '0');
+
+            if (hrs > 0) {
+                const hh = String(hrs).padStart(2, '0');
+                return `${hh}:${mm}:${ss}`;
+            }
+            return `${mm}:${ss}`;
+        }
+
+        function getDayAndMonthForWeekday(refDate, targetDayOfWeek, dayOffset = 0) {
+            const d = getDateObjWithOffset(refDate, dayOffset);
+            if (dayOffset === 0 && targetDayOfWeek !== undefined) {
+                const diff = (targetDayOfWeek - d.getDay() + 7) % 7;
+                d.setDate(d.getDate() + diff);
+            }
+            return formatShortRuDate(d);
+        }
+
+        function getCurrentTimeState() {
+            const now = new Date();
+            if (!isSimulated) {
+                const day = now.getDay();
+                const hours = now.getHours();
+                const minutes = now.getMinutes();
+                const seconds = now.getSeconds();
+                const currentSeconds = hours * 3600 + minutes * 60 + seconds;
+                return { dateObj: now, dayOfWeek: day, hours, minutes, seconds, currentSeconds, dayOffset: 0 };
+            } else {
+                const elapsedSec = Math.floor((Date.now() - simStartTimestamp) / 1000);
+                const totalSimSec = (simBaseSeconds + elapsedSec) % 86400;
+                const hours = Math.floor(totalSimSec / 3600);
+                const minutes = Math.floor((totalSimSec % 3600) / 60);
+                const seconds = totalSimSec % 60;
+                const dayOffset = (simDayOfWeek - now.getDay() + 7) % 7;
+                return { dateObj: now, dayOfWeek: simDayOfWeek, hours, minutes, seconds, currentSeconds: totalSimSec, dayOffset };
+            }
+        }
+
+        function getNextSchoolDay(currentDay) {
+            for (let offset = 1; offset <= 7; offset++) {
+                const nextDay = (currentDay + offset) % 7;
+                if (WEEKLY_SCHEDULE[nextDay] && WEEKLY_SCHEDULE[nextDay].lessons.length > 0) {
+                    return { dayIdx: nextDay, offset };
+                }
+            }
+            return { dayIdx: 1, offset: 1 };
+        }
+
+        function getTabDateObject(actualTodayDay, tabDayIdx, timeState) {
+            // Календарный понедельник выбранной недели относительно "сегодня"
+            const todayCal = getDateObjWithOffset(timeState.dateObj, timeState.dayOffset);
+            const mondayOffsetFromToday = ((1 - actualTodayDay + 7) % 7) - (actualTodayDay === 0 ? 7 : 0);
+            const targetMonday = getDateObjWithOffset(todayCal, mondayOffsetFromToday + selectedWeekOffset * 7);
+            return getDateObjWithOffset(targetMonday, tabDayIdx - 1);
+        }
+
+        function renderDayTabs(actualTodayDay, timeState) {
+            const daysOrder = [1, 2, 3, 4, 5];
+            el.dayTabs.innerHTML = '';
+
+            const monDate = getTabDateObject(actualTodayDay, 1, timeState);
+            const friDate = getTabDateObject(actualTodayDay, 5, timeState);
+            if (selectedWeekOffset === 0) {
+                el.weekRangeLabel.textContent = `Эта нед. (${formatShortRuDate(monDate)}–${formatShortRuDate(friDate)})`;
+            } else if (selectedWeekOffset === 1) {
+                el.weekRangeLabel.textContent = `След. нед. (${formatShortRuDate(monDate)}–${formatShortRuDate(friDate)})`;
+            } else if (selectedWeekOffset === -1) {
+                el.weekRangeLabel.textContent = `Пред. нед. (${formatShortRuDate(monDate)}–${formatShortRuDate(friDate)})`;
+            } else {
+                const sign = selectedWeekOffset > 0 ? `+${selectedWeekOffset}` : String(selectedWeekOffset);
+                el.weekRangeLabel.textContent = `Нед. ${sign} (${formatShortRuDate(monDate)}–${formatShortRuDate(friDate)})`;
+            }
+
+            daysOrder.forEach(dayIdx => {
+                const dayInfo = WEEKLY_SCHEDULE[dayIdx];
+                const isSelected = selectedTabDay === dayIdx;
+                const isToday = selectedWeekOffset === 0 && actualTodayDay === dayIdx;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `py-1.5 rounded-lg text-xs font-semibold transition-all relative flex flex-col items-center justify-center ${
+                    isSelected
+                        ? 'bg-blue-500 text-white font-bold'
+                        : 'text-zinc-400 hover:text-zinc-200 hover:bg-surfaceAlt'
+                }`;
+
+                btn.innerHTML = `
+                    <span>${dayInfo.shortName}</span>
+                    ${isToday ? `<span class="w-1 h-1 rounded-full mt-0.5 ${isSelected ? 'bg-white' : 'bg-blue-400'}"></span>` : '<span class="w-1 h-1 mt-0.5"></span>'}
+                `;
+
+                btn.addEventListener('click', () => {
+                    selectedTabDay = dayIdx;
+                    updateUI();
+                });
+
+                el.dayTabs.appendChild(btn);
+            });
+
+            const targetDefaultDay = (actualTodayDay >= 1 && actualTodayDay <= 5) ? actualTodayDay : 1;
+            if (selectedWeekOffset !== 0 || selectedTabDay !== targetDefaultDay) {
+                el.jumpTodayBtn.classList.remove('hidden');
+            } else {
+                el.jumpTodayBtn.classList.add('hidden');
+            }
+        }
+
+        function openHomeworkModal(slotKey, titleText, subText) {
+            activeHwSlotKey = slotKey;
+            const store = loadHomeworkStore();
+            el.hwModalTitle.textContent = titleText;
+            el.hwModalSub.textContent = subText;
+            el.hwTextarea.value = store[slotKey] || '';
+            el.hwModal.classList.remove('hidden');
+            setTimeout(() => el.hwTextarea.focus(), 30);
+        }
+
+        function renderLessonsList(actualTodayDay, currentSeconds, timeState) {
+            const dayData = WEEKLY_SCHEDULE[selectedTabDay];
+            el.lessonsList.innerHTML = '';
+
+            if (!dayData || dayData.lessons.length === 0) {
+                el.lessonsList.innerHTML = `
+                    <div class="bg-surface border border-borderSubtle rounded-xl p-4 text-center">
+                        <div class="text-sm font-semibold text-white mb-0.5">${dayData ? dayData.name : 'День'} — Выходной</div>
+                        <p class="text-xs text-zinc-400">Уроков нет</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const tabDateObj = getTabDateObject(actualTodayDay, selectedTabDay, timeState);
+            const tabDateStr = formatShortRuDate(tabDateObj);
+            const isoKeyDate = formatIsoDateKey(tabDateObj);
+            const isViewingToday = (selectedWeekOffset === 0 && selectedTabDay === actualTodayDay);
+            const hwStore = loadHomeworkStore();
+
+            dayData.lessons.forEach(lesson => {
+                const bell = BELL_SCHEDULE[lesson.num];
+                const startSec = timeToSeconds(bell.start);
+                const endSec = timeToSeconds(bell.end);
+                const slotKey = `${isoKeyDate}_${lesson.num}_${lesson.subject}`;
+                const hwText = (hwStore[slotKey] || '').trim();
+
+                let state = 'upcoming';
+                if (isViewingToday) {
+                    if (currentSeconds >= endSec) {
+                        state = 'past';
+                    } else if (currentSeconds >= startSec && currentSeconds < endSec) {
+                        state = 'active';
+                    }
+                }
+
+                const card = document.createElement('div');
+
+                if (state === 'active') {
+                    card.className = 'bg-blue-500/10 border border-blue-500/60 rounded-xl px-3 py-2.5 flex flex-col gap-2';
+                } else if (state === 'past') {
+                    card.className = 'bg-surface/40 border border-borderSubtle/50 rounded-xl px-3 py-2 flex flex-col gap-1.5 opacity-75';
+                } else {
+                    card.className = 'bg-surface border border-borderSubtle rounded-xl px-3 py-2.5 flex flex-col gap-1.5';
+                }
+
+                const topRow = document.createElement('div');
+                topRow.className = 'flex items-center justify-between gap-2';
+
+                const badgeClass = state === 'active'
+                    ? 'w-7 h-7 rounded-lg bg-blue-500 text-white font-mono font-bold text-xs flex items-center justify-center shrink-0'
+                    : state === 'past'
+                        ? 'w-7 h-7 rounded-lg bg-zinc-800/80 text-zinc-400 font-mono text-xs flex items-center justify-center shrink-0'
+                        : 'w-7 h-7 rounded-lg bg-surfaceAlt text-zinc-300 font-mono font-semibold text-xs border border-borderSubtle flex items-center justify-center shrink-0';
+
+                const titleClass = state === 'active'
+                    ? 'text-sm font-bold text-white truncate'
+                    : state === 'past'
+                        ? 'text-xs font-medium text-zinc-400 line-through truncate'
+                        : 'text-sm font-medium text-zinc-100 truncate';
+
+                const timeClass = state === 'active'
+                    ? 'text-xs font-mono font-semibold text-blue-300 shrink-0'
+                    : state === 'past'
+                        ? 'text-[11px] font-mono text-zinc-500 shrink-0'
+                        : 'text-[11px] font-mono text-zinc-400 shrink-0';
+
+                topRow.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="${badgeClass}">${state === 'past' ? '✓' : lesson.num}</div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="${titleClass}">${lesson.subject}</span>
+                                <span class="subj-date-pill">${tabDateStr}</span>
+                            </div>
+                            ${state === 'active' ? `<div class="text-[11px] font-medium text-blue-400">Идёт сейчас • до ${bell.end}</div>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="${timeClass}">${bell.start}–${bell.end}</span>
+                        <button type="button" class="hw-edit-btn px-2 py-1 rounded-md text-[10px] font-semibold border transition ${
+                            hwText
+                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35 hover:bg-emerald-500/25'
+                                : 'bg-surfaceAlt text-zinc-300 border-borderSubtle hover:bg-zinc-800'
+                        }">${hwText ? 'ДЗ ✓' : '+ ДЗ'}</button>
+                    </div>
+                `;
+
+                card.appendChild(topRow);
+
+                if (hwText) {
+                    const hwBox = document.createElement('div');
+                    hwBox.className = 'text-xs text-emerald-200/90 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-2.5 py-1.5 whitespace-pre-wrap break-words';
+                    hwBox.textContent = hwText;
+                    card.appendChild(hwBox);
+                }
+
+                const btnEl = topRow.querySelector('.hw-edit-btn');
+                btnEl.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openHomeworkModal(slotKey, `${lesson.subject} • ДЗ`, `${dayData.name}, ${tabDateStr} (${lesson.num}-й урок)`);
+                });
+
+                el.lessonsList.appendChild(card);
+            });
+        }
+
+        function updateUI() {
+            const timeState = getCurrentTimeState();
+            const { dateObj, dayOfWeek, hours, minutes, seconds, currentSeconds, dayOffset } = timeState;
+
+            if (selectedTabDay === null) {
+                selectedTabDay = dayOfWeek === 0 ? 1 : dayOfWeek;
+            }
+
+            const hh = String(hours).padStart(2, '0');
+            const mm = String(minutes).padStart(2, '0');
+            const ss = String(seconds).padStart(2, '0');
+            el.headerClock.textContent = `${hh}:${mm}:${ss}`;
+
+            const currentDayObj = WEEKLY_SCHEDULE[dayOfWeek];
+            el.headerDay.textContent = currentDayObj.name;
+
+            const activeDateStr = getDayAndMonthForWeekday(dateObj, undefined, dayOffset);
+            el.headerDate.textContent = activeDateStr;
+
+            const todayLessons = currentDayObj.lessons;
+
+            if (todayLessons.length === 0) {
+                const nextSchool = getNextSchoolDay(dayOfWeek);
+                const nextDayData = WEEKLY_SCHEDULE[nextSchool.dayIdx];
+                const firstNextLesson = nextDayData.lessons[0];
+                const firstBell = BELL_SCHEDULE[firstNextLesson.num];
+                const nextDayDateStr = getDayAndMonthForWeekday(dateObj, undefined, dayOffset + nextSchool.offset);
+
+                setStatusStyle('weekend');
+                el.statusText.textContent = 'ВЫХОДНОЙ';
+                el.lessonNumBadge.textContent = 'Отдых';
+                el.mainTitle.textContent = 'Сегодня уроков нет';
+                el.mainSubjectDate.textContent = activeDateStr;
+                el.subTimeInfo.innerHTML = `<span>Следующий день: <strong class="text-zinc-200">${nextDayData.name}</strong></span>`;
+
+                el.timerContainer.classList.add('hidden');
+                el.nextLessonBox.classList.remove('hidden');
+                el.nextLessonHeader.textContent = `${nextDayData.name} • ${firstNextLesson.num}-й урок`;
+                el.nextLessonName.textContent = firstNextLesson.subject;
+                el.nextLessonDate.textContent = nextDayDateStr;
+                el.nextLessonTime.innerHTML = `<span class="text-xs font-mono font-semibold px-2 py-1 rounded-md bg-bgMain text-blue-400 border border-borderSubtle">${firstBell.start}</span>`;
+            } else {
+                const firstLesson = todayLessons[0];
+                const firstBell = BELL_SCHEDULE[firstLesson.num];
+                const firstStartSec = timeToSeconds(firstBell.start);
+
+                const lastLesson = todayLessons[todayLessons.length - 1];
+                const lastBell = BELL_SCHEDULE[lastLesson.num];
+                const lastEndSec = timeToSeconds(lastBell.end);
+
+                if (currentSeconds < firstStartSec) {
+                    const remainingSec = firstStartSec - currentSeconds;
+
+                    setStatusStyle('before');
+                    el.statusText.textContent = 'ДО УРОКОВ';
+                    el.lessonNumBadge.textContent = `С ${firstLesson.num}-го`;
+                    el.mainTitle.textContent = firstLesson.subject;
+                    el.mainSubjectDate.textContent = activeDateStr;
+                    el.subTimeInfo.innerHTML = `<span>Начало в <strong class="text-white">${firstBell.start}</strong></span><span class="text-zinc-600">•</span><span>Конец в ${firstBell.end}</span>`;
+
+                    el.timerContainer.classList.remove('hidden');
+                    el.timerLabel.textContent = `До начала ${firstLesson.num}-го урока`;
+                    el.countdownDisplay.textContent = formatCountdown(remainingSec);
+                    el.progressWrapper.classList.add('hidden');
+
+                    el.nextLessonBox.classList.remove('hidden');
+                    el.nextLessonHeader.textContent = `Первый урок • ${firstLesson.num}-й`;
+                    el.nextLessonName.textContent = firstLesson.subject;
+                    el.nextLessonDate.textContent = activeDateStr;
+                    el.nextLessonTime.innerHTML = `<span class="text-xs font-mono font-semibold px-2 py-1 rounded-md bg-bgMain text-blue-400 border border-borderSubtle">${firstBell.start}–${firstBell.end}</span>`;
+                } else if (currentSeconds >= lastEndSec) {
+                    const nextSchool = getNextSchoolDay(dayOfWeek);
+                    const nextDayData = WEEKLY_SCHEDULE[nextSchool.dayIdx];
+                    const firstNextLesson = nextDayData.lessons[0];
+                    const firstNextBell = BELL_SCHEDULE[firstNextLesson.num];
+                    const nextDayDateStr = getDayAndMonthForWeekday(dateObj, undefined, dayOffset + nextSchool.offset);
+
+                    setStatusStyle('finished');
+                    el.statusText.textContent = 'УРОКИ ОКОНЧЕНЫ';
+                    el.lessonNumBadge.textContent = 'Всё';
+                    el.mainTitle.textContent = 'На сегодня всё';
+                    el.mainSubjectDate.textContent = activeDateStr;
+                    el.subTimeInfo.innerHTML = `<span>Закончили в ${lastBell.end}</span>`;
+
+                    el.timerContainer.classList.add('hidden');
+                    el.nextLessonBox.classList.remove('hidden');
+                    el.nextLessonHeader.textContent = `В ${nextDayData.name.toLowerCase()} • ${firstNextLesson.num}-й урок`;
+                    el.nextLessonName.textContent = firstNextLesson.subject;
+                    el.nextLessonDate.textContent = nextDayDateStr;
+                    el.nextLessonTime.innerHTML = `<span class="text-xs font-mono font-semibold px-2 py-1 rounded-md bg-bgMain text-blue-400 border border-borderSubtle">${firstNextBell.start}</span>`;
+                } else {
+                    let activeLesson = null;
+                    let activeIndex = -1;
+
+                    for (let i = 0; i < todayLessons.length; i++) {
+                        const l = todayLessons[i];
+                        const b = BELL_SCHEDULE[l.num];
+                        const sSec = timeToSeconds(b.start);
+                        const eSec = timeToSeconds(b.end);
+
+                        if (currentSeconds >= sSec && currentSeconds < eSec) {
+                            activeLesson = l;
+                            activeIndex = i;
+                            break;
+                        }
+                    }
+
+                    if (activeLesson) {
+                        const bell = BELL_SCHEDULE[activeLesson.num];
+                        const startSec = timeToSeconds(bell.start);
+                        const endSec = timeToSeconds(bell.end);
+                        const totalDuration = endSec - startSec;
+                        const elapsed = currentSeconds - startSec;
+                        const remaining = endSec - currentSeconds;
+                        const percent = Math.min(100, Math.max(0, Math.round((elapsed / totalDuration) * 100)));
+
+                        setStatusStyle('lesson');
+                        el.statusText.textContent = 'ИДЁТ УРОК';
+                        el.lessonNumBadge.textContent = `${activeLesson.num}-й урок`;
+                        el.mainTitle.textContent = activeLesson.subject;
+                        el.mainSubjectDate.textContent = activeDateStr;
+                        el.subTimeInfo.innerHTML = `
+                            <span>${bell.start} — ${bell.end}</span>
+                            <span class="text-zinc-600">•</span>
+                            <span class="text-emerald-400 font-medium">Конец в ${bell.end}</span>
+                        `;
+
+                        el.timerContainer.classList.remove('hidden');
+                        el.timerLabel.textContent = 'До конца урока';
+                        el.countdownDisplay.textContent = formatCountdown(remaining);
+
+                        el.progressWrapper.classList.remove('hidden');
+                        el.progressStartTime.textContent = bell.start;
+                        el.progressEndTime.textContent = bell.end;
+                        el.progressPercent.textContent = `${percent}%`;
+                        el.progressBar.style.width = `${(elapsed / totalDuration) * 100}%`;
+
+                        el.nextLessonBox.classList.remove('hidden');
+                        if (activeIndex + 1 < todayLessons.length) {
+                            const nextL = todayLessons[activeIndex + 1];
+                            const nextB = BELL_SCHEDULE[nextL.num];
+                            el.nextLessonHeader.textContent = `Далее • ${nextL.num}-й урок`;
+                            el.nextLessonName.textContent = nextL.subject;
+                            el.nextLessonDate.textContent = activeDateStr;
+                            el.nextLessonTime.innerHTML = `<span class="text-xs font-mono font-semibold px-2 py-1 rounded-md bg-bgMain text-zinc-200 border border-borderSubtle">${nextB.start}</span>`;
+                        } else {
+                            el.nextLessonHeader.textContent = 'Финиш';
+                            el.nextLessonName.textContent = 'Последний урок на сегодня';
+                            el.nextLessonDate.textContent = activeDateStr;
+                            el.nextLessonTime.innerHTML = `<span class="text-xs font-semibold px-2 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Домой</span>`;
+                        }
+                    } else {
+                        let nextLesson = null;
+                        let prevLesson = null;
+
+                        for (let i = 0; i < todayLessons.length; i++) {
+                            const l = todayLessons[i];
+                            const b = BELL_SCHEDULE[l.num];
+                            const sSec = timeToSeconds(b.start);
+                            if (currentSeconds < sSec) {
+                                nextLesson = l;
+                                prevLesson = i > 0 ? todayLessons[i - 1] : null;
+                                break;
+                            }
+                        }
+
+                        if (nextLesson) {
+                            const nextBell = BELL_SCHEDULE[nextLesson.num];
+                            const prevBell = prevLesson ? BELL_SCHEDULE[prevLesson.num] : nextBell;
+                            const breakStartSec = timeToSeconds(prevBell.end);
+                            const breakEndSec = timeToSeconds(nextBell.start);
+                            const totalBreak = Math.max(1, breakEndSec - breakStartSec);
+                            const elapsedBreak = Math.max(0, currentSeconds - breakStartSec);
+                            const remainingBreak = breakEndSec - currentSeconds;
+                            const percentBreak = Math.min(100, Math.max(0, Math.round((elapsedBreak / totalBreak) * 100)));
+
+                            setStatusStyle('break');
+                            el.statusText.textContent = 'ПЕРЕМЕНА';
+                            el.lessonNumBadge.textContent = `Перед ${nextLesson.num}-м`;
+                            el.mainTitle.textContent = nextLesson.subject;
+                            el.mainSubjectDate.textContent = activeDateStr;
+                            el.subTimeInfo.innerHTML = `
+                                <span>Перемена ${prevBell.end} — ${nextBell.start}</span>
+                                <span class="text-zinc-600">•</span>
+                                <span class="text-amber-400 font-medium">Звонок в ${nextBell.start}</span>
+                            `;
+
+                            el.timerContainer.classList.remove('hidden');
+                            el.timerLabel.textContent = 'До начала следующего урока';
+                            el.countdownDisplay.textContent = formatCountdown(remainingBreak);
+
+                            el.progressWrapper.classList.remove('hidden');
+                            el.progressStartTime.textContent = prevBell.end;
+                            el.progressEndTime.textContent = nextBell.start;
+                            el.progressPercent.textContent = `${percentBreak}%`;
+                            el.progressBar.style.width = `${(elapsedBreak / totalBreak) * 100}%`;
+
+                            el.nextLessonBox.classList.remove('hidden');
+                            el.nextLessonHeader.textContent = `Далее • ${nextLesson.num}-й урок`;
+                            el.nextLessonName.textContent = nextLesson.subject;
+                            el.nextLessonDate.textContent = activeDateStr;
+                            el.nextLessonTime.innerHTML = `<span class="text-xs font-mono font-semibold px-2 py-1 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/20">${nextBell.start}–${nextBell.end}</span>`;
+                        }
+                    }
+                }
+            }
+
+            renderDayTabs(dayOfWeek, timeState);
+            renderLessonsList(dayOfWeek, currentSeconds, timeState);
+        }
+
+        function setStatusStyle(mode) {
+            el.statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold uppercase tracking-wide border';
+            el.statusDot.className = 'w-1.5 h-1.5 rounded-full animate-pulse-dot';
+            el.progressBar.className = 'h-full rounded-full transition-all duration-500 ease-out';
+
+            if (mode === 'lesson') {
+                el.statusBadge.classList.add('bg-emerald-500/10', 'text-emerald-400', 'border-emerald-500/20');
+                el.statusDot.classList.add('bg-emerald-400');
+                el.progressBar.classList.add('bg-blue-500');
+            } else if (mode === 'break') {
+                el.statusBadge.classList.add('bg-amber-500/10', 'text-amber-400', 'border-amber-500/20');
+                el.statusDot.classList.add('bg-amber-400');
+                el.progressBar.classList.add('bg-amber-400');
+            } else if (mode === 'before') {
+                el.statusBadge.classList.add('bg-sky-500/10', 'text-sky-400', 'border-sky-500/20');
+                el.statusDot.classList.add('bg-sky-400');
+            } else {
+                el.statusBadge.classList.add('bg-zinc-800', 'text-zinc-300', 'border-zinc-700');
+                el.statusDot.classList.add('bg-blue-400');
+            }
+        }
+
+        document.getElementById('open-test-btn').addEventListener('click', () => {
+            const state = getCurrentTimeState();
+            el.simDaySelect.value = String(state.dayOfWeek);
+            el.simTimeInput.value = `${String(state.hours).padStart(2, '0')}:${String(state.minutes).padStart(2, '0')}`;
+            el.testModal.classList.remove('hidden');
+        });
+
+        document.getElementById('close-test-btn').addEventListener('click', () => {
+            el.testModal.classList.add('hidden');
+        });
+
+        el.testModal.addEventListener('click', (e) => {
+            if (e.target === el.testModal) {
+                el.testModal.classList.add('hidden');
+            }
+        });
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                el.simDaySelect.value = btn.dataset.presetDay;
+                el.simTimeInput.value = btn.dataset.presetTime;
+            });
+        });
+
+        document.getElementById('apply-sim-btn').addEventListener('click', () => {
+            const chosenDay = Number(el.simDaySelect.value);
+            const timeVal = el.simTimeInput.value || '13:15';
+            const [h, m] = timeVal.split(':').map(Number);
+
+            isSimulated = true;
+            simDayOfWeek = chosenDay;
+            simBaseSeconds = h * 3600 + m * 60;
+            simStartTimestamp = Date.now();
+            selectedTabDay = chosenDay === 0 ? 1 : chosenDay;
+
+            el.testBanner.classList.remove('hidden');
+            el.testModal.classList.add('hidden');
+            updateUI();
+        });
+
+        function resetToRealTime() {
+            isSimulated = false;
+            const realDay = new Date().getDay();
+            selectedTabDay = realDay === 0 ? 1 : realDay;
+            el.testBanner.classList.add('hidden');
+            el.testModal.classList.add('hidden');
+            updateUI();
+        }
+
+        document.getElementById('reset-time-btn').addEventListener('click', resetToRealTime);
+        document.getElementById('reset-modal-btn').addEventListener('click', resetToRealTime);
+
+        el.prevWeekBtn.addEventListener('click', () => {
+            selectedWeekOffset -= 1;
+            updateUI();
+        });
+
+        el.nextWeekBtn.addEventListener('click', () => {
+            selectedWeekOffset += 1;
+            updateUI();
+        });
+
+        el.closeHwBtn.addEventListener('click', () => {
+            activeHwSlotKey = null;
+            el.hwModal.classList.add('hidden');
+        });
+
+        el.hwModal.addEventListener('click', (e) => {
+            if (e.target === el.hwModal) {
+                activeHwSlotKey = null;
+                el.hwModal.classList.add('hidden');
+            }
+        });
+
+        el.saveHwBtn.addEventListener('click', () => {
+            if (!activeHwSlotKey) return;
+            const store = loadHomeworkStore();
+            const val = el.hwTextarea.value.trim();
+            if (val) store[activeHwSlotKey] = val;
+            else delete store[activeHwSlotKey];
+            saveHomeworkStore(store);
+            activeHwSlotKey = null;
+            el.hwModal.classList.add('hidden');
+            updateUI();
+        });
+
+        el.clearHwBtn.addEventListener('click', () => {
+            el.hwTextarea.value = '';
+        });
+
+        el.jumpTodayBtn.addEventListener('click', () => {
+            const state = getCurrentTimeState();
+            selectedWeekOffset = 0;
+            selectedTabDay = (state.dayOfWeek >= 1 && state.dayOfWeek <= 5) ? state.dayOfWeek : 1;
+            updateUI();
+        });
+
+        updateUI();
+        setInterval(updateUI, 1000);
+    </script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+    </script>
+
+    <!-- Меню игр: Закрась поле (бесконечная генерация с 1-го уровня) + Цветные карты -->
+    <div id="game-screen" class="g-screen" hidden>
+        <div class="g-top">
+            <button id="g-back" class="g-btn" aria-label="Назад">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <div class="g-title">
+                <div id="g-sub" class="g-sub">Меню игр</div>
+                <div id="g-name" class="g-name">Игры</div>
+            </div>
+            <button id="g-restart" class="g-btn" aria-label="Заново" hidden>
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            </button>
+        </div>
+
+        <div id="g-menu" class="g-menu">
+            <p class="g-hint">Выберите игру: «Цветные карты» или «Закрась поле» — при нажатии на шарик сразу открывается текущий уровень.</p>
+
+            <div class="g-hub-cards">
+                <button type="button" id="launch-cards-btn" class="g-hub-card">
+                    <div>
+                        <div class="g-hub-title">🃏 Цветные карты</div>
+                        <div class="g-hub-desc">Карточная игра против бота со спецкартами, выбором цвета и авто-добором.</div>
+                    </div>
+                    <span class="g-hub-badge">ИГРАТЬ</span>
+                </button>
+                <button type="button" id="launch-paint-btn" class="g-hub-card">
+                    <div>
+                        <div class="g-hub-title">⚪ Закрась поле</div>
+                        <div class="g-hub-desc" id="paint-card-desc">Проведите шарик по всем клеткам поля. Сразу откроется ваш текущий уровень.</div>
+                    </div>
+                    <span class="g-hub-badge" id="paint-card-badge">УР. 1</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="g-play" class="g-play" hidden>
+            <div id="g-board" class="g-board"></div>
+            <div id="g-prog" class="g-prog"></div>
+            <div class="g-tip">свайпай по экрану</div>
+            <div id="g-win" class="g-win" hidden>
+                <div class="g-win-card">
+                    <h2 id="g-win-title">Уровень пройден!</h2>
+                    <p id="g-win-text"></p>
+                    <button id="g-next" class="g-win-btn">Дальше</button>
+                    <button id="g-tomenu" class="g-win-btn alt">В меню игр</button>
+                </div>
+            </div>
+        </div>
+
+        <iframe id="g-cards-frame" class="g-cards" src="color-cards.html" title="Цветные карты" hidden></iframe>
+    </div>
+
+    <script>
+    (() => {
+        const KEY = 'sched_game_progress';
+        const $ = (id) => document.getElementById(id);
+        const scr = $('game-screen'), menu = $('g-menu'), play = $('g-play'), board = $('g-board'), win = $('g-win'), cardsFrame = $('g-cards-frame');
+        const GAP = 4;
+        let state = 'closed', cur = 0, grid = [], R = 0, C = 0, pos = null, painted = [], cells = [], total = 0, count = 0, moves = 0, busy = false, token = 0, ball = null, cs = 0, bs = 0;
+
+        function getProg() {
+            try { return Math.max(0, parseInt(localStorage.getItem(KEY)) || 0); }
+            catch (e) { return 0; }
+        }
+        function setProg(n) {
+            try { if (n > getProg()) localStorage.setItem(KEY, String(n)); }
+            catch (e) {}
+        }
+
+        function makeRng(seed) {
+            let a = (seed + 1) * 0x9e3779b9 >>> 0;
+            return function() {
+                a |= 0; a = a + 0x6D2B79F5 | 0;
+                let t = Math.imul(a ^ a >>> 15, 1 | a);
+                t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+                return ((t ^ t >>> 14) >>> 0) / 4294967296;
+            };
+        }
+
+        // Построение гарантированно проходимого уровня обратным ходом (от финальной точки к старту S)
+        function generateLevel(idx) {
+            const size = Math.min(8, 5 + Math.floor(idx / 5));
+            const rng = makeRng(idx);
+            const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+            for (let attempt = 0; attempt < 80; attempt++) {
+                const g = Array.from({ length: size }, () => Array(size).fill('#'));
+                // Выбираем конечную точку остановки и строим траекторию скольжений назад до старта S
+                let r = Math.floor(rng() * size);
+                let c = Math.floor(rng() * size);
+                g[r][c] = '.';
+                const desiredMoves = Math.min(14, 5 + Math.floor(idx / 2) + Math.floor(rng() * 3));
+                let lastDir = -1;
+                let carved = 1;
+
+                for (let m = 0; m < desiredMoves; m++) {
+                    const candidates = [0, 1, 2, 3].filter(d => d !== lastDir);
+                    const order = candidates.sort(() => rng() - 0.5);
+                    let placed = false;
+
+                    for (const d of order) {
+                        const [dr, dc] = dirs[d];
+                        // Чтобы шар остановился в (r, c) при скольжении в направлении d,
+                        // предыдущая точка должна быть на расстоянии k >= 1 в направлении (-dr, -dc),
+                        // а клетка за (r, c) в направлении d — стеной '#' (граница или '#').
+                        const afterR = r + dr, afterC = c + dc;
+                        const blockedAfter = afterR < 0 || afterC < 0 || afterR >= size || afterC >= size || g[afterR][afterC] === '#';
+                        if (!blockedAfter) continue;
+
+                        let maxBack = 0;
+                        let br = r - dr, bc = c - dc;
+                        while (br >= 0 && bc >= 0 && br < size && bc < size) {
+                            maxBack++;
+                            br -= dr;
+                            bc -= dc;
+                        }
+                        if (maxBack < 1) continue;
+
+                        const stepLen = 1 + Math.floor(rng() * maxBack);
+                        const prevR = r - dr * stepLen;
+                        const prevC = c - dc * stepLen;
+
+                        // Промежуточные клетки между prev и (r, c) делаем проходимыми
+                        let okPath = true;
+                        for (let s = 1; s <= stepLen; s++) {
+                            const pr = prevR + dr * s;
+                            const pc = prevC + dc * s;
+                            if (pr < 0 || pc < 0 || pr >= size || pc >= size) { okPath = false; break; }
+                        }
+                        if (!okPath) continue;
+
+                        for (let s = 0; s <= stepLen; s++) {
+                            const pr = prevR + dr * s;
+                            const pc = prevC + dc * s;
+                            if (g[pr][pc] === '#') {
+                                g[pr][pc] = '.';
+                                carved++;
+                            }
+                        }
+
+                        r = prevR;
+                        c = prevC;
+                        lastDir = d;
+                        placed = true;
+                        break;
+                    }
+                    if (!placed) break;
+                }
+
+                if (carved >= 6) {
+                    g[r][c] = 'S';
+                    return g.map(row => row.join(''));
+                }
+            }
+
+            // Надёжный запасной проходимый уровень
+            return [
+                'S....',
+                '#...#',
+                '.....',
+                '#...#',
+                '.....'
+            ];
+        }
+
+        function renderMenu() {
+            const p = getProg();
+            $('paint-card-badge').textContent = 'УР. ' + (p + 1);
+            $('paint-card-desc').textContent = 'Текущий уровень: ' + (p + 1) + '. Нажмите, чтобы сразу открыть его.';
+        }
+
+        function showMenu() {
+            state = 'menu'; token++; busy = false;
+            menu.hidden = false; play.hidden = true; win.hidden = true; cardsFrame.hidden = true;
+            $('g-restart').hidden = true;
+            $('g-sub').textContent = 'Пройдено: ' + getProg();
+            $('g-name').textContent = 'Меню игр';
+            renderMenu();
+        }
+
+        function openCardsGame() {
+            state = 'cards'; token++; busy = false;
+            menu.hidden = true; play.hidden = true; win.hidden = true; cardsFrame.hidden = false;
+            $('g-restart').hidden = true;
+            $('g-sub').textContent = 'Меню игр';
+            $('g-name').textContent = 'Цветные карты';
+        }
+
+        function openGame() {
+            scr.hidden = false;
+            try { history.pushState({ g: 1 }, ''); } catch (e) {}
+            showMenu();
+        }
+        function closeGame() { scr.hidden = true; state = 'closed'; token++; }
+
+        function startLevel(i) {
+            token++; cur = i; busy = false; moves = 0; count = 0;
+            const rows = generateLevel(i);
+            R = rows.length; C = rows[0].length;
+            grid = rows.map(r => r.split(''));
+            board.innerHTML = ''; cells = []; painted = []; total = 0;
+            menu.hidden = true; play.hidden = false; win.hidden = true; cardsFrame.hidden = true;
+            $('g-restart').hidden = false;
+            $('g-sub').textContent = 'Уровень ' + (i + 1) + '  ·  ' + R + '×' + C;
+            $('g-name').textContent = 'Закрась поле';
+            state = 'play';
+
+            const availW = Math.min(window.innerWidth - 28, 420);
+            const availH = window.innerHeight - 250;
+            cs = Math.floor(Math.min((availW - GAP * (C - 1)) / C, (availH - GAP * (R - 1)) / R, 68));
+            bs = Math.round(cs * 0.62);
+            board.style.width = (C * cs + (C - 1) * GAP) + 'px';
+            board.style.height = (R * cs + (R - 1) * GAP) + 'px';
+
+            for (let r = 0; r < R; r++) {
+                cells.push([]); painted.push([]);
+                for (let c = 0; c < C; c++) {
+                    const d = document.createElement('div');
+                    d.className = 'g-c';
+                    d.style.cssText = 'left:' + (c * (cs + GAP)) + 'px;top:' + (r * (cs + GAP)) + 'px;width:' + cs + 'px;height:' + cs + 'px';
+                    if (grid[r][c] === '#') { d.classList.add('w'); } else { total++; }
+                    if (grid[r][c] === 'S') pos = { r, c };
+                    board.appendChild(d);
+                    cells[r].push(d); painted[r].push(false);
+                }
+            }
+            ball = document.createElement('div');
+            ball.className = 'g-ball';
+            ball.style.width = ball.style.height = bs + 'px';
+            board.appendChild(ball);
+            placeBall(pos.r, pos.c, 0);
+            paint(pos.r, pos.c);
+            updateProg();
+        }
+
+        function placeBall(r, c, ms) {
+            ball.style.transition = ms ? 'transform ' + ms + 'ms linear' : 'none';
+            ball.style.transform = 'translate(' + (c * (cs + GAP) + (cs - bs) / 2) + 'px,' + (r * (cs + GAP) + (cs - bs) / 2) + 'px)';
+        }
+        function paint(r, c) {
+            if (painted[r][c]) return;
+            painted[r][c] = true; count++;
+            cells[r][c].classList.add('p');
+            updateProg();
+        }
+        function updateProg() {
+            $('g-prog').textContent = 'Закрашено ' + count + ' из ' + total + '  ·  ходов: ' + moves;
+        }
+
+        function slide(dr, dc) {
+            if (state !== 'play' || busy) return;
+            let r = pos.r, c = pos.c; const path = [];
+            for (;;) {
+                const nr = r + dr, nc = c + dc;
+                if (nr < 0 || nc < 0 || nr >= R || nc >= C || grid[nr][nc] === '#') break;
+                r = nr; c = nc; path.push([r, c]);
+            }
+            if (!path.length) return;
+            busy = true; moves++;
+            const t = token, step = 55;
+            placeBall(r, c, path.length * step);
+            path.forEach(([pr, pc], i) => setTimeout(() => { if (t === token) paint(pr, pc); }, (i + 0.6) * step));
+            setTimeout(() => {
+                if (t !== token) return;
+                pos = { r, c }; busy = false; updateProg();
+                if (count === total) win_();
+            }, path.length * step + 40);
+        }
+
+        function win_() {
+            busy = true;
+            setProg(cur + 1);
+            $('g-win-title').textContent = 'Уровень ' + (cur + 1) + ' пройден!';
+            $('g-win-text').textContent = 'Ходов: ' + moves + '  ·  Всего пройдено: ' + getProg();
+            $('g-next').hidden = false;
+            const t = token;
+            setTimeout(() => { if (t === token) win.hidden = false; }, 250);
+        }
+
+        let sx = 0, sy = 0, sw = false;
+        play.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; sw = true; });
+        play.addEventListener('pointermove', (e) => {
+            if (!sw) return;
+            const dx = e.clientX - sx, dy = e.clientY - sy;
+            if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+            sw = false;
+            if (Math.abs(dx) > Math.abs(dy)) slide(0, dx > 0 ? 1 : -1); else slide(dy > 0 ? 1 : -1, 0);
+        });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => play.addEventListener(ev, () => { sw = false; }));
+        document.addEventListener('keydown', (e) => {
+            if (state !== 'play') return;
+            const m = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+            if (m) { e.preventDefault(); slide(m[0], m[1]); }
+        });
+
+        $('open-game-btn').addEventListener('click', openGame);
+        $('launch-cards-btn').addEventListener('click', openCardsGame);
+        $('launch-paint-btn').addEventListener('click', () => startLevel(getProg()));
+        $('g-back').addEventListener('click', () => {
+            if (state === 'closed') return;
+            if (state === 'play' || state === 'cards') { showMenu(); return; }
+            try { history.back(); } catch (e) { closeGame(); }
+        });
+        $('g-restart').addEventListener('click', () => startLevel(cur));
+        $('g-next').addEventListener('click', () => startLevel(cur + 1));
+        $('g-tomenu').addEventListener('click', showMenu);
+        window.addEventListener('popstate', () => {
+            if (state === 'closed') return;
+            if (state === 'play' || state === 'cards') { showMenu(); try { history.pushState({ g: 1 }, ''); } catch (e) {} }
+            else closeGame();
+        });
+    })();
+    </script>
+</body>
+</html>
